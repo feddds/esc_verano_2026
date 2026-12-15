@@ -1,24 +1,27 @@
-import os, sqlite3
+import os
+import psycopg2
+import psycopg2.extras
 from flask import Flask, render_template, request, redirect, url_for, g
 
 app = Flask(__name__)
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(BASE_DIR, "esc_verano.db")
+DATABASE_URL = os.environ.get("DATABASE_URL")
 
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB)
-        g.db.row_factory = sqlite3.Row
+        g.db = psycopg2.connect(DATABASE_URL)
+        g.db.cursor_factory = psycopg2.extras.DictCursor
     return g.db
 
 @app.teardown_appcontext
 def close_db(e=None):
     db = g.pop("db", None)
-    if db: db.close()
+    if db:
+        db.close()
 
 def init_db():
-    db = sqlite3.connect(DB)
-    db.executescript("""
+    db = psycopg2.connect(DATABASE_URL)
+    cur = db.cursor()
+    cur.execute("""
     CREATE TABLE IF NOT EXISTS habilitados (
         dni TEXT PRIMARY KEY,
         codigo TEXT, nombre TEXT, categoria TEXT,
@@ -40,19 +43,27 @@ def init_db():
         salud_cardio TEXT, salud_resp TEXT, salud_metab TEXT, salud_epitelial TEXT, salud_psico TEXT,
         salud_convulsiones TEXT, salud_operaciones TEXT, salud_columna TEXT, salud_quebraduras TEXT, salud_otra_med TEXT,
         necesidades_esp TEXT,
-        fecha_carga TEXT DEFAULT CURRENT_TIMESTAMP
+        fecha_carga TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
     """)
-    db.commit(); db.close()
+    db.commit(); cur.close(); db.close()
+
+try:
+    if DATABASE_URL:
+        init_db()
+except Exception as e:
+    print(f"init_db error: {e}")
 
 @app.route("/", methods=["GET","POST"])
 def index():
     msg = ""
-    habilitado = None
     if request.method == "POST":
         dni = request.form.get("dni","").strip()
         db = get_db()
-        habilitado = db.execute("SELECT * FROM habilitados WHERE dni=?", (dni,)).fetchone()
+        cur = db.cursor()
+        cur.execute("SELECT * FROM habilitados WHERE dni=%s", (dni,))
+        habilitado = cur.fetchone()
+        cur.close()
         if not habilitado:
             msg = f"DNI {dni} no esta habilitado como SOCIO. Consulta en secretaria."
         else:
@@ -62,20 +73,39 @@ def index():
 @app.route("/formulario/<dni>", methods=["GET","POST"])
 def formulario(dni):
     db = get_db()
-    hab = db.execute("SELECT * FROM habilitados WHERE dni=?", (dni,)).fetchone()
+    cur = db.cursor()
+    cur.execute("SELECT * FROM habilitados WHERE dni=%s", (dni,))
+    hab = cur.fetchone()
     if not hab:
+        cur.close()
         return redirect(url_for("index"))
-    prev = db.execute("SELECT * FROM inscripciones WHERE dni=?", (dni,)).fetchone()
+    cur.execute("SELECT * FROM inscripciones WHERE dni=%s", (dni,))
+    prev = cur.fetchone()
     if request.method == "POST":
         f = request.form
-        db.execute("""
-        INSERT OR REPLACE INTO inscripciones
+        cur.execute("""
+        INSERT INTO inscripciones
         (dni,nombre,fecha_nac,edad,domicilio,tel_papa,tel_mama,tel_otros,
          obra_social,nro_afiliado,alergico,medicacion_si,medicacion_cual,
          asistio,sabe_nadar,nota_profes,
-         aut1,aut1_dni,aut2,aut2_dni,aut3,aut3_dni,aut4,aut4_dni,tutor, salud_cardio, salud_resp, salud_metab, salud_epitelial, salud_psico, salud_convulsiones, salud_operaciones, salud_columna, salud_quebraduras, salud_otra_med, necesidades_esp)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        """, (dni, f.get("nombre"), f.get("fecha_nac"), f.get("edad"), f.get("domicilio"),
+         aut1,aut1_dni,aut2,aut2_dni,aut3,aut3_dni,aut4,aut4_dni,tutor,
+         salud_cardio, salud_resp, salud_metab, salud_epitelial, salud_psico,
+         salud_convulsiones, salud_operaciones, salud_columna, salud_quebraduras, salud_otra_med, necesidades_esp)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        ON CONFLICT (dni) DO UPDATE SET
+        nombre=EXCLUDED.nombre, fecha_nac=EXCLUDED.fecha_nac, edad=EXCLUDED.edad,
+        domicilio=EXCLUDED.domicilio, tel_papa=EXCLUDED.tel_papa, tel_mama=EXCLUDED.tel_mama, tel_otros=EXCLUDED.tel_otros,
+        obra_social=EXCLUDED.obra_social, nro_afiliado=EXCLUDED.nro_afiliado,
+        alergico=EXCLUDED.alergico, medicacion_si=EXCLUDED.medicacion_si, medicacion_cual=EXCLUDED.medicacion_cual,
+        asistio=EXCLUDED.asistio, sabe_nadar=EXCLUDED.sabe_nadar, nota_profes=EXCLUDED.nota_profes,
+        aut1=EXCLUDED.aut1, aut1_dni=EXCLUDED.aut1_dni, aut2=EXCLUDED.aut2, aut2_dni=EXCLUDED.aut2_dni,
+        aut3=EXCLUDED.aut3, aut3_dni=EXCLUDED.aut3_dni, aut4=EXCLUDED.aut4, aut4_dni=EXCLUDED.aut4_dni, tutor=EXCLUDED.tutor,
+        salud_cardio=EXCLUDED.salud_cardio, salud_resp=EXCLUDED.salud_resp, salud_metab=EXCLUDED.salud_metab,
+        salud_epitelial=EXCLUDED.salud_epitelial, salud_psico=EXCLUDED.salud_psico,
+        salud_convulsiones=EXCLUDED.salud_convulsiones, salud_operaciones=EXCLUDED.salud_operaciones,
+        salud_columna=EXCLUDED.salud_columna, salud_quebraduras=EXCLUDED.salud_quebraduras,
+        salud_otra_med=EXCLUDED.salud_otra_med, necesidades_esp=EXCLUDED.necesidades_esp
+        """, (dni, f.get("nombre"), f.get("fecha_nac"), f.get("edad") or None, f.get("domicilio"),
               f.get("tel_papa"), f.get("tel_mama"), f.get("tel_otros"),
               f.get("obra_social"), f.get("nro_afiliado"), f.get("alergico"),
               f.get("medicacion_si"), f.get("medicacion_cual"),
@@ -87,23 +117,28 @@ def formulario(dni):
               f.get("salud_convulsiones"), f.get("salud_operaciones"), f.get("salud_columna"), f.get("salud_quebraduras"), f.get("salud_otra_med"),
               f.get("necesidades_esp")))
         db.commit()
+        cur.close()
         return redirect(url_for("reporte"))
+    cur.close()
     return render_template("formulario.html", hab=hab, prev=prev)
 
 @app.route("/reporte")
 def reporte():
     db = get_db()
-    rows = db.execute("""
+    cur = db.cursor()
+    cur.execute("""
         SELECT h.codigo, h.nombre, h.categoria, h.dni, h.cargo, h.horario_extendido,
                i.* FROM habilitados h
         LEFT JOIN inscripciones i ON i.dni = h.dni
         ORDER BY h.nombre
-    """).fetchall()
-    total = db.execute("SELECT COUNT(*) c FROM habilitados").fetchone()["c"]
-    completos = db.execute("SELECT COUNT(*) c FROM inscripciones").fetchone()["c"]
+    """)
+    rows = cur.fetchall()
+    cur.execute("SELECT COUNT(*) AS c FROM habilitados")
+    total = cur.fetchone()["c"]
+    cur.execute("SELECT COUNT(*) AS c FROM inscripciones")
+    completos = cur.fetchone()["c"]
+    cur.close()
     return render_template("reporte.html", rows=rows, total=total, completos=completos)
 
 if __name__ == "__main__":
-    init_db()
-    import os
     app.run(debug=False, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
