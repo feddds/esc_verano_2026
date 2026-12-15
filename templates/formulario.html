@@ -42,7 +42,8 @@
 {% for i in [1,2,3,4] %}
 <div class="row"><div><label>Autorizado {{ i }} - Nombre y Apellido</label><input name="aut{{ i }}" value="{{ prev['aut'+i|string] if prev else '' }}"></div><div><label>DNI autorizado {{ i }}</label><input name="aut{{ i }}_dni" value="{{ prev['aut'+i|string+'_dni'] if prev else '' }}"></div></div>
 {% endfor %}
-<label>Tutor - Nombre, Apellido y DNI</label><input name="tutor" value="{{ prev['tutor'] if prev else '' }}" placeholder="Ej: Juan Perez - DNI 20123456 - Padre" required>
+<label>Tutor - Nombre y Apellido</label><input name="tutor_nombre" value="{{ prev['tutor_nombre'] if prev and prev.get('tutor_nombre') else '' }}" placeholder="Ej: Juan Perez" required>
+<label>Tutor - DNI</label><input name="tutor_dni" value="{{ prev['tutor_dni'] if prev and prev.get('tutor_dni') else '' }}" placeholder="Ej: 20123456" inputmode="numeric" required>
 <label><input type="checkbox" required style="width:auto"> Autorizo a participar en actividades fisicas, deportivas, natacion y recreativas, 09:00 a 12:30 hs, y medidas de emergencia si hace falta.</label>
 <button>Guardar inscripcion</button>
 </form></div></div></body></html>

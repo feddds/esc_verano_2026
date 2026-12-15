@@ -96,6 +96,9 @@ def formulario(dni):
     prev = cur.fetchone()
     if request.method == "POST":
         f = request.form
+        _tn = f.get("tutor_nombre","").strip()
+        _td = f.get("tutor_dni","").strip()
+        tutor_combinado = f"{_tn} - DNI {_td}" if _tn else f.get("tutor","")
         cur.execute("""
         INSERT INTO inscripciones
         (dni,nombre,fecha_nac,edad,domicilio,tel_papa,tel_mama,tel_otros,
@@ -125,7 +128,7 @@ def formulario(dni):
               f.get("asistio"), f.get("sabe_nadar"), f.get("nota_profes"),
               f.get("aut1"), f.get("aut1_dni"), f.get("aut2"), f.get("aut2_dni"),
               f.get("aut3"), f.get("aut3_dni"), f.get("aut4"), f.get("aut4_dni"),
-              f.get("tutor"),
+              tutor_combinado,
               f.get("salud_cardio"), f.get("salud_resp"), f.get("salud_metab"), f.get("salud_epitelial"), f.get("salud_psico"),
               f.get("salud_convulsiones"), f.get("salud_operaciones"), f.get("salud_columna"), f.get("salud_quebraduras"), f.get("salud_otra_med"),
               f.get("necesidades_esp")))
@@ -151,6 +154,21 @@ def formulario(dni):
             "tel_papa": hab["celular"] if "celular" in hab.keys() else "",
             "nombre": hab["nombre"],
         }
+    # Separar tutor combinado en nombre y dni para mostrar
+    if prev and prev.get("tutor"):
+        try:
+            _tt = str(prev["tutor"])
+            if " - DNI " in _tt:
+                _n, _d = _tt.split(" - DNI ", 1)
+                prev = dict(prev)
+                prev["tutor_nombre"] = _n.strip()
+                prev["tutor_dni"] = _d.strip().split(" - ")[0].strip()
+            else:
+                prev = dict(prev)
+                prev["tutor_nombre"] = _tt
+                prev["tutor_dni"] = ""
+        except:
+            pass
     cur.close()
     return render_template("formulario.html", hab=hab, prev=prev)
 
