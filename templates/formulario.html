@@ -1,7 +1,14 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Formulario - Escuela de Verano</title>
-<style>body{font-family:system-ui;margin:0;background:#f3f4f6}.wrap{max-width:760px;margin:16px auto;padding:0 12px 40px}.card{background:#fff;padding:18px;border-radius:14px;margin-bottom:14px}label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select,textarea{width:100%;padding:11px;border:1px solid #ccc;border-radius:10px}button{width:100%;padding:13px;border:0;border-radius:12px;background:#0f3d2e;color:#fff;font-weight:700;font-size:16px;margin-top:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ok{background:#dcfce7;padding:12px;border-radius:10px}</style></head>
+<style>body{font-family:system-ui;margin:0;background:#f3f4f6}.wrap{max-width:760px;margin:16px auto;padding:0 12px 40px}.card{background:#fff;padding:18px;border-radius:14px;margin-bottom:14px}label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select,textarea{width:100%;padding:11px;border:1px solid #ccc;border-radius:10px}button{width:100%;padding:13px;border:0;border-radius:12px;background:#0f3d2e;color:#fff;font-weight:700;font-size:16px;margin-top:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ok{background:#dcfce7;padding:12px;border-radius:10px}</style><style>
+@media (max-width: 600px) {
+  .row, .fila, .grid, .dos-columnas { flex-direction: column !important; display: flex !important; gap: 0 !important; }
+  .row > *, .fila > *, .grid > * { width: 100% !important; max-width: 100% !important; flex: none !important; }
+  input[type="date"] { min-width: 0 !important; }
+}
+</style>
+</head>
 <body><div class="wrap"><div class="card"><h2>2 - Formulario de inscripcion</h2>
 <div class="ok">Precargado de secretaria: <b>{{ hab['nombre'] }}</b> - DNI {{ hab['dni'] }} - {{ hab['cargo'] }} - Codigo {{ hab['codigo'] }} - Horario extendido: {{ hab['horario_extendido'] }}</div>
 <form method="POST">
