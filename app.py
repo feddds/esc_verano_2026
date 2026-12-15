@@ -203,7 +203,7 @@ def reporte():
     db = get_db()
     cur = db.cursor()
     cur.execute("""
-        SELECT h.fecha_nacimiento AS fecha_hab, h.nombre AS nombre_hab, h.codigo, h.nombre, h.categoria, h.dni, h.cargo, h.horario_extendido,
+        SELECT h.fecha_nac_socio AS fecha_hab, h.edad AS edad_hab, h.nombre AS nombre_hab, h.codigo, h.nombre, h.categoria, h.dni, h.cargo, h.horario_extendido,
                i.* FROM habilitados h
         LEFT JOIN inscripciones i ON i.dni = h.dni
         ORDER BY h.nombre
@@ -212,6 +212,8 @@ def reporte():
     for r in rows:
         if not r.get('nombre'):
             r['nombre'] = r.get('nombre_hab')
+        if not r.get('edad') and r.get('edad_hab'):
+            r['edad'] = r.get('edad_hab')
         if not r.get('edad') and r.get('fecha_hab'):
             try:
                 fn = r.get('fecha_hab')
@@ -238,7 +240,7 @@ def reporte_xlsx():
     db = get_db()
     cur = db.cursor()
     cur.execute("""
-        SELECT h.nombre AS nombre_hab, h.codigo, h.categoria, h.dni, h.cargo, h.horario_extendido, h.fecha_nacimiento AS fecha_hab,
+        SELECT h.nombre AS nombre_hab, h.codigo, h.categoria, h.dni, h.cargo, h.horario_extendido, h.fecha_nac_socio AS fecha_hab, h.edad AS edad_hab,
                i.* FROM habilitados h
         LEFT JOIN inscripciones i ON i.dni = h.dni
         ORDER BY h.nombre
@@ -250,7 +252,7 @@ def reporte_xlsx():
     ws.append(["Menor", "Codigo", "Categoria", "DNI", "Edad", "Cargo", "Horario Extendido", "Alergia", "Medicacion", "Obra Social", "Nro Afiliado", "Sabe Nadar", "Asistio", "Nota Profes", "Tel Papa", "Tel Mama", "Domicilio", "Aut 1", "DNI Aut1", "Aut 2", "DNI Aut2", "Aut 3", "DNI Aut3", "Aut 4", "DNI Aut4", "Tutor", "Estado"])
     for r in rows:
         nombre = r.get('nombre') or r.get('nombre_hab') or ''
-        edad = r.get('edad')
+        edad = r.get('edad') or r.get('edad_hab')
         if not edad and r.get('fecha_hab'):
             try:
                 fn = r.get('fecha_hab')
