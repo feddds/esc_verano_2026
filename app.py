@@ -173,6 +173,26 @@ def formulario(dni):
     cur.close()
     return render_template("formulario.html", hab=hab, prev=prev)
 
+
+# --- Acceso reporte ---
+import os as _os
+from functools import wraps
+from flask import Response
+REPORTE_USER = _os.environ.get("REPORTE_USER", "clubaleman")
+REPORTE_PASS = _os.environ.get("REPORTE_PASS", "ca2026")
+def check_auth(username, password):
+    return username == REPORTE_USER and password == REPORTE_PASS
+def authenticate():
+    return Response("Necesitas usuario y clave para ver el reporte.", 401, {"WWW-Authenticate": 'Basic realm="Reporte Club Aleman"'})
+def requires_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        auth = request.authorization
+        if not auth or not check_auth(auth.username, auth.password):
+            return authenticate()
+        return f(*args, **kwargs)
+    return decorated
+
 @app.route("/reporte")
 @requires_auth
 @requiere_login_reporte
