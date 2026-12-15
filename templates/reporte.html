@@ -3,7 +3,7 @@
 <title>Reporte - Escuela de Verano</title>
 <style>body{font-family:system-ui;margin:0;background:#f3f4f6}header{background:#0f3d2e;color:#fff;padding:16px;text-align:center}.wrap{max-width:1100px;margin:16px auto;padding:0 12px}table{width:100%;background:#fff;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #eee;padding:8px;text-align:left}button{padding:10px 16px;border:0;border-radius:10px;background:#0f3d2e;color:#fff;font-weight:700}</style></head>
 <body><header><h1>Reporte para encargados - Escuela de Verano</h1><p>Completados: {{ completos }} / {{ total }} habilitados</p></header>
-<div class="wrap"><p><a href="/">Volver a buscar</a> - <button onclick="window.print()">Imprimir / Guardar PDF</button></p>
+<div class="wrap"><p><a href="/">Volver a buscar</a> - <button onclick="window.print()">Imprimir / Guardar PDF</button> <a href="/reporte.xlsx" style="display:inline-block;padding:10px 16px;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none">📗 Descargar Excel</a></p>
 <table><tr><th>Menor</th><th>DNI / Edad / Cargo</th><th>Salud</th><th>Contacto</th><th>Autorizados a retirar</th><th>Estado</th></tr>
 {% for r in rows %}
 <tr><td><b>{{ r['nombre'] }}</b><br>{{ r['codigo'] }} - {{ r['categoria'] }}</td>

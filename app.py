@@ -1,7 +1,10 @@
 import os
+import io
+from datetime import date
 import psycopg2
 import psycopg2.extras
 from functools import wraps
+from openpyxl import Workbook
 from flask import Flask, render_template, request, redirect, url_for, g, Response
 import functools
 
@@ -200,7 +203,7 @@ def reporte():
     db = get_db()
     cur = db.cursor()
     cur.execute("""
-        SELECT h.nombre AS nombre_hab, h.codigo, h.nombre, h.categoria, h.dni, h.cargo, h.horario_extendido,
+        SELECT h.fecha_nacimiento AS fecha_hab, h.nombre AS nombre_hab, h.codigo, h.nombre, h.categoria, h.dni, h.cargo, h.horario_extendido,
                i.* FROM habilitados h
         LEFT JOIN inscripciones i ON i.dni = h.dni
         ORDER BY h.nombre
@@ -209,12 +212,77 @@ def reporte():
     for r in rows:
         if not r.get('nombre'):
             r['nombre'] = r.get('nombre_hab')
+        if not r.get('edad') and r.get('fecha_hab'):
+            try:
+                fn = r.get('fecha_hab')
+                if hasattr(fn, 'year'):
+                    hoy = date.today()
+                    r['edad'] = hoy.year - fn.year - ((hoy.month, hoy.day) < (fn.month, fn.day))
+                elif isinstance(fn, str) and len(fn) >= 4:
+                    r['edad'] = date.today().year - int(fn[:4])
+            except Exception:
+                pass
     cur.execute("SELECT COUNT(*) AS c FROM habilitados")
     total = cur.fetchone()["c"]
     cur.execute("SELECT COUNT(*) AS c FROM inscripciones")
     completos = cur.fetchone()["c"]
     cur.close()
     return render_template("reporte.html", rows=rows, total=total, completos=completos)
+
+
+@app.route("/reporte.xlsx")
+@requires_auth
+@requiere_login_reporte
+def reporte_xlsx():
+    from flask import send_file
+    db = get_db()
+    cur = db.cursor()
+    cur.execute("""
+        SELECT h.nombre AS nombre_hab, h.codigo, h.categoria, h.dni, h.cargo, h.horario_extendido, h.fecha_nacimiento AS fecha_hab,
+               i.* FROM habilitados h
+        LEFT JOIN inscripciones i ON i.dni = h.dni
+        ORDER BY h.nombre
+    """)
+    rows = cur.fetchall()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Reporte"
+    ws.append(["Menor", "Codigo", "Categoria", "DNI", "Edad", "Cargo", "Horario Extendido", "Alergia", "Medicacion", "Obra Social", "Nro Afiliado", "Sabe Nadar", "Asistio", "Nota Profes", "Tel Papa", "Tel Mama", "Domicilio", "Aut 1", "DNI Aut1", "Aut 2", "DNI Aut2", "Aut 3", "DNI Aut3", "Aut 4", "DNI Aut4", "Tutor", "Estado"])
+    for r in rows:
+        nombre = r.get('nombre') or r.get('nombre_hab') or ''
+        edad = r.get('edad')
+        if not edad and r.get('fecha_hab'):
+            try:
+                fn = r.get('fecha_hab')
+                if hasattr(fn, 'year'):
+                    hoy = date.today()
+                    edad = hoy.year - fn.year - ((hoy.month, hoy.day) < (fn.month, fn.day))
+                elif isinstance(fn, str) and len(fn) >= 4:
+                    edad = date.today().year - int(fn[:4])
+            except Exception:
+                edad = ''
+        ws.append([
+            nombre, r.get('codigo') or '', r.get('categoria') or '', r.get('dni') or '', edad or '',
+            r.get('cargo') or '', r.get('horario_extendido') or '',
+            r.get('alergico') or '', f"{r.get('medicacion_si') or ''} {r.get('medicacion_cual') or ''}".strip(),
+            r.get('obra_social') or '', r.get('nro_afiliado') or '',
+            r.get('sabe_nadar') or '', r.get('asistio') or '', r.get('nota_profes') or '',
+            r.get('tel_papa') or '', r.get('tel_mama') or '', r.get('domicilio') or '',
+            r.get('aut1') or '', r.get('aut1_dni') or '', r.get('aut2') or '', r.get('aut2_dni') or '',
+            r.get('aut3') or '', r.get('aut3_dni') or '', r.get('aut4') or '', r.get('aut4_dni') or '',
+            r.get('tutor') or '', 'Completo' if r.get('tutor') else 'Pendiente'
+        ])
+    # ancho columnas
+    for col in ws.columns:
+        ws.column_dimensions[col[0].column_letter].width = 18
+    ws.column_dimensions['A'].width = 30
+    ws.column_dimensions['Q'].width = 22
+    ws.freeze_panes = 'A2'
+    ws.auto_filter.ref = ws.dimensions
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name="reporte_escuela_verano.xlsx", mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 if __name__ == "__main__":
     app.run(debug=False, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
