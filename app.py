@@ -1,9 +1,22 @@
 import os
 import psycopg2
 import psycopg2.extras
-from flask import Flask, render_template, request, redirect, url_for, g
+from flask import Flask, render_template, request, redirect, url_for, g, Response
+import functools
 
 app = Flask(__name__)
+REPORTE_USER = os.environ.get("REPORTE_USER", "clubaleman")
+REPORTE_PASS = os.environ.get("REPORTE_PASS", "aleman2026")
+
+def requiere_login_reporte(f):
+    @functools.wraps(f)
+    def decorada(*args, **kwargs):
+        auth = request.authorization
+        if not auth or auth.username != REPORTE_USER or auth.password != REPORTE_PASS:
+            return Response("Acceso restringido - Club Aleman", 401, {"WWW-Authenticate": 'Basic realm="Reporte Club Aleman"'})
+        return f(*args, **kwargs)
+    return decorada
+
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 def get_db():
@@ -25,7 +38,7 @@ def init_db():
     CREATE TABLE IF NOT EXISTS habilitados (
         dni TEXT PRIMARY KEY,
         codigo TEXT, nombre TEXT, categoria TEXT,
-        cargo TEXT, edad INTEGER, telefono TEXT,
+        cargo TEXT, edad INTEGER, telefono TEXT, fecha_nac_socio TEXT, celular TEXT, mail1 TEXT,
         horario_extendido TEXT, monto TEXT, fecha TEXT
     );
     CREATE TABLE IF NOT EXISTS inscripciones (
@@ -118,11 +131,31 @@ def formulario(dni):
               f.get("necesidades_esp")))
         db.commit()
         cur.close()
-        return redirect(url_for("reporte"))
+        return redirect(url_for("index", ok=1))
+    # Prellenar con datos de base_socios si es la primera vez
+    if not prev and hab:
+        try:
+            from datetime import date as _d
+            fn = hab["fecha_nac_socio"] if "fecha_nac_socio" in hab.keys() else None
+            edad_calc = hab["edad"] if "edad" in hab.keys() else None
+            if fn:
+                y,m,d = map(int, str(fn).split("-"))
+                hoy = _d.today()
+                edad_calc = hoy.year - y - ((hoy.month, hoy.day) < (m, d))
+        except:
+            fn = hab["fecha_nac_socio"] if "fecha_nac_socio" in hab.keys() else None
+            edad_calc = hab["edad"] if "edad" in hab.keys() else None
+        prev = {
+            "fecha_nac": fn,
+            "edad": edad_calc,
+            "tel_papa": hab["celular"] if "celular" in hab.keys() else "",
+            "nombre": hab["nombre"],
+        }
     cur.close()
     return render_template("formulario.html", hab=hab, prev=prev)
 
 @app.route("/reporte")
+@requiere_login_reporte
 def reporte():
     db = get_db()
     cur = db.cursor()
