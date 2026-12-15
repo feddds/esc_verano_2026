@@ -1,6 +1,7 @@
 import os
 import psycopg2
 import psycopg2.extras
+from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, g, Response
 import functools
 
@@ -173,6 +174,7 @@ def formulario(dni):
     return render_template("formulario.html", hab=hab, prev=prev)
 
 @app.route("/reporte")
+@requires_auth
 @requiere_login_reporte
 def reporte():
     db = get_db()
