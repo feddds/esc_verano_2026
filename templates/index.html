@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escuela de Verano 2026-2027</title>
+<style>body{font-family:system-ui;margin:0;background:#f3f4f6}header{background:#0f3d2e;color:#fff;padding:18px;text-align:center}.card{max-width:600px;margin:20px auto;background:#fff;padding:20px;border-radius:14px}input{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px}button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:12px;background:#0f3d2e;color:#fff;font-weight:700;font-size:16px}.err{background:#fee2e2;padding:12px;border-radius:10px;margin-top:12px}.small{font-size:13px;color:#666}</style></head>
+<body><header><h1>Escuela de Verano 2026-2027</h1><p>Club Aleman de Mendoza - Solo socios habilitados - 09:00 a 12:30 hs</p></header>
+<div class="card"><h2>1 - Buscar DNI del menor</h2>
+<form method="POST"><label>DNI del menor (sin puntos)</label><input name="dni" inputmode="numeric" placeholder="Ej: 58017913" required><button>Verificar habilitacion</button></form>
+{% if msg %}<div class="err">{{ msg }}</div>{% endif %}
+<p class="small">Proba con: 58017913 (ABRAHAM LEON) - 51707282 (ACEVEDO FAUSTINO)</p>
+<p><a href="/reporte">Ver reporte para encargados</a></p></div></body></html>

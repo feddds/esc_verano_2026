@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reporte - Escuela de Verano</title>
+<style>body{font-family:system-ui;margin:0;background:#f3f4f6}header{background:#0f3d2e;color:#fff;padding:16px;text-align:center}.wrap{max-width:1100px;margin:16px auto;padding:0 12px}table{width:100%;background:#fff;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #eee;padding:8px;text-align:left}button{padding:10px 16px;border:0;border-radius:10px;background:#0f3d2e;color:#fff;font-weight:700}</style></head>
+<body><header><h1>Reporte para encargados - Escuela de Verano</h1><p>Completados: {{ completos }} / {{ total }} habilitados</p></header>
+<div class="wrap"><p><a href="/">Volver a buscar</a> - <button onclick="window.print()">Imprimir / Guardar PDF</button></p>
+<table><tr><th>Menor</th><th>DNI / Edad / Cargo</th><th>Salud</th><th>Contacto</th><th>Autorizados a retirar</th><th>Estado</th></tr>
+{% for r in rows %}
+<tr><td><b>{{ r['nombre'] }}</b><br>{{ r['codigo'] }} - {{ r['categoria'] }}</td>
+<td>{{ r['dni'] }} - {{ r['edad'] }} anios<br>{{ r['cargo'] }}<br>Ext: {{ r['horario_extendido'] }}</td>
+<td>Alergia: {{ r['alergico'] or '-' }}<br>Med: {{ r['medicacion_si'] or '-' }} {{ r['medicacion_cual'] or '' }}<br>OS: {{ r['obra_social'] or '-' }} {{ r['nro_afiliado'] or '' }}<br>Nadar: {{ r['sabe_nadar'] or '-' }} - Asistio: {{ r['asistio'] or '-' }}<br>Profes: {{ r['nota_profes'] or '-' }}</td>
+<td>{{ r['tel_papa'] or '-' }}<br>{{ r['tel_mama'] or '' }}<br>{{ r['domicilio'] or '' }}</td>
+<td>{{ r['aut1'] or '-' }} {{ r['aut1_dni'] or '' }}<br>{{ r['aut2'] or '' }} {{ r['aut2_dni'] or '' }}<br>{{ r['aut3'] or '' }} {{ r['aut3_dni'] or '' }}<br>{{ r['aut4'] or '' }} {{ r['aut4_dni'] or '' }}<br><i>Tutor: {{ r['tutor'] or '' }}</i></td>
+<td>{% if r['tutor'] %}✅ Completo{% else %}⏳ Pendiente{% endif %}</td></tr>
+{% endfor %}</table></div></body></html>

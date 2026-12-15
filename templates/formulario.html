@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formulario - Escuela de Verano</title>
+<style>body{font-family:system-ui;margin:0;background:#f3f4f6}.wrap{max-width:760px;margin:16px auto;padding:0 12px 40px}.card{background:#fff;padding:18px;border-radius:14px;margin-bottom:14px}label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}input,select,textarea{width:100%;padding:11px;border:1px solid #ccc;border-radius:10px}button{width:100%;padding:13px;border:0;border-radius:12px;background:#0f3d2e;color:#fff;font-weight:700;font-size:16px;margin-top:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ok{background:#dcfce7;padding:12px;border-radius:10px}</style></head>
+<body><div class="wrap"><div class="card"><h2>2 - Formulario de inscripcion</h2>
+<div class="ok">Precargado de secretaria: <b>{{ hab['nombre'] }}</b> - DNI {{ hab['dni'] }} - {{ hab['cargo'] }} - Codigo {{ hab['codigo'] }} - Horario extendido: {{ hab['horario_extendido'] }}</div>
+<form method="POST">
+<label>Apellido y Nombres</label><input name="nombre" value="{{ prev['nombre'] if prev else hab['nombre'] }}" required>
+<div class="row"><div><label>Fecha de nacimiento</label><input name="fecha_nac" type="date" value="{{ prev['fecha_nac'] if prev else '' }}"></div><div><label>Edad</label><input name="edad" type="number" value="{{ prev['edad'] if prev else hab['edad'] }}"></div></div>
+<label>Domicilio</label><input name="domicilio" value="{{ prev['domicilio'] if prev else '' }}">
+<div class="row"><div><label>Telefono Papa</label><input name="tel_papa" value="{{ prev['tel_papa'] if prev else hab['telefono'] }}"></div><div><label>Telefono Mama</label><input name="tel_mama" value="{{ prev['tel_mama'] if prev else '' }}"></div></div>
+<label>Otros telefonos</label><input name="tel_otros" value="{{ prev['tel_otros'] if prev else '' }}">
+<div class="row"><div><label>Obra Social</label><input name="obra_social" value="{{ prev['obra_social'] if prev else '' }}"></div><div><label>N Afiliado</label><input name="nro_afiliado" value="{{ prev['nro_afiliado'] if prev else '' }}"></div></div>
+<label>Alergico a</label><input name="alergico" value="{{ prev['alergico'] if prev else '' }}" placeholder="Si no tiene, poner NO">
+<div class="row"><div><label>Toma medicacion?</label><select name="medicacion_si"><option value="NO" {% if prev and prev['medicacion_si']=='NO' %}selected{% endif %}>NO</option><option value="SI" {% if prev and prev['medicacion_si']=='SI' %}selected{% endif %}>SI</option></select></div><div><label>Cual?</label><input name="medicacion_cual" value="{{ prev['medicacion_cual'] if prev else '' }}"></div></div>
+<div class="row"><div><label>Asistio antes?</label><select name="asistio"><option value="NO">NO</option><option value="SI">SI</option></select></div><div><label>Sabe nadar?</label><select name="sabe_nadar"><option value="NO">NO</option><option value="SI">SI</option></select></div></div>
+<label>Que necesita que sepan los profesores de su hijo?</label><textarea name="nota_profes" rows="3">{{ prev['nota_profes'] if prev else '' }}</textarea>
+
+<h3>Antecedentes de Salud</h3>
+<p style="font-size:13px;color:#555">Marca SI / NO en cada uno. Si es SI, detalla abajo.</p>
+<div class="row"><div><label>Cardiologico</label><select name="salud_cardio"><option value="NO">NO</option><option value="SI">SI</option></select></div><div><label>Respiratorio</label><select name="salud_resp"><option value="NO">NO</option><option value="SI">SI</option></select></div></div>
+<div class="row"><div><label>Metabolico</label><select name="salud_metab"><option value="NO">NO</option><option value="SI">SI</option></select></div><div><label>Epitelial / Piel</label><select name="salud_epitelial"><option value="NO">NO</option><option value="SI">SI</option></select></div></div>
+<div class="row"><div><label>Psicologico</label><select name="salud_psico"><option value="NO">NO</option><option value="SI">SI</option></select></div><div><label>Convulsiones</label><select name="salud_convulsiones"><option value="NO">NO</option><option value="SI">SI</option></select></div></div>
+<div class="row"><div><label>Operaciones recientes</label><select name="salud_operaciones"><option value="NO">NO</option><option value="SI">SI</option></select></div><div><label>Columna</label><select name="salud_columna"><option value="NO">NO</option><option value="SI">SI</option></select></div></div>
+<div class="row"><div><label>Quebraduras recientes</label><select name="salud_quebraduras"><option value="NO">NO</option><option value="SI">SI</option></select></div><div><label>Otra medicacion</label><input name="salud_otra_med" placeholder="Si toma otra, cual?"></div></div>
+<label>Necesidades especiales / Info que debemos saber</label><textarea name="necesidades_esp" rows="3" placeholder="Ej: usa lentes, necesita acompanamiento, etc."></textarea>
+<h3>Autorizados a retirar (hasta 4)</h3>
+{% for i in [1,2,3,4] %}
+<div class="row"><div><label>Autorizado {{ i }} - Nombre y Apellido</label><input name="aut{{ i }}" value="{{ prev['aut'+i|string] if prev else '' }}"></div><div><label>DNI autorizado {{ i }}</label><input name="aut{{ i }}_dni" value="{{ prev['aut'+i|string+'_dni'] if prev else '' }}"></div></div>
+{% endfor %}
+<label>Tutor - Nombre, Apellido y DNI</label><input name="tutor" value="{{ prev['tutor'] if prev else '' }}" placeholder="Ej: Juan Perez - DNI 20123456 - Padre" required>
+<label><input type="checkbox" required style="width:auto"> Autorizo a participar en actividades fisicas, deportivas, natacion y recreativas, 09:00 a 12:30 hs, y medidas de emergencia si hace falta.</label>
+<button>Guardar inscripcion</button>
+</form></div></div></body></html>
