@@ -200,12 +200,15 @@ def reporte():
     db = get_db()
     cur = db.cursor()
     cur.execute("""
-        SELECT h.codigo, h.nombre, h.categoria, h.dni, h.cargo, h.horario_extendido,
+        SELECT h.nombre AS nombre_hab, h.codigo, h.nombre, h.categoria, h.dni, h.cargo, h.horario_extendido,
                i.* FROM habilitados h
         LEFT JOIN inscripciones i ON i.dni = h.dni
         ORDER BY h.nombre
     """)
     rows = cur.fetchall()
+    for r in rows:
+        if not r.get('nombre'):
+            r['nombre'] = r.get('nombre_hab')
     cur.execute("SELECT COUNT(*) AS c FROM habilitados")
     total = cur.fetchone()["c"]
     cur.execute("SELECT COUNT(*) AS c FROM inscripciones")
