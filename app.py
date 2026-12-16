@@ -200,6 +200,12 @@ def requires_auth(f):
 @requires_auth
 @requiere_login_reporte
 def reporte():
+    # 🐱 Filtros gatitos mimosos
+    filtro_edad = request.args.get('edad', '').strip()
+    filtro_buscar = request.args.get('buscar', '').strip().lower()
+    filtro_estado = request.args.get('estado', '').strip()
+    # Para el dropdown: todas las edades posibles 5 a 17
+    edades_disponibles = list(range(5, 18))
     db = get_db()
     cur = db.cursor()
     cur.execute("""
@@ -226,12 +232,40 @@ def reporte():
                     r['edad'] = date.today().year - int(fn[:4])
             except Exception:
                 pass
+    # 🐱 Gatito calcula conteo por edad ANTES de filtrar (para los grupos)
+    from collections import Counter
+    conteo_por_edad = dict(sorted(Counter([str(r.get('edad')) for r in rows if r.get('edad') is not None]).items(), key=lambda x: int(x[0]) if str(x[0]).isdigit() else 999))
+
+    # 🐱 Gatito filtra
+    rows_filtradas = []
+    for r in rows:
+        # Filtro Edad
+        if filtro_edad and str(r.get('edad')) != filtro_edad:
+            continue
+        # Filtro Buscar (nombre o dni)
+        if filtro_buscar:
+            texto = f"{r.get('nombre','')} {r.get('dni','')} {r.get('dni_hab','')}".lower()
+            if filtro_buscar not in texto:
+                continue
+        # Filtro Estado: Completado = tiene inscripción (tiene id de inscripciones), Pendiente = no tiene
+        if filtro_estado:
+            tiene_insc = bool(r.get('tutor'))  # 🐱 Completo = tiene tutor, como en el HTML
+            if filtro_estado == 'Completado' and not tiene_insc:
+                continue
+            if filtro_estado == 'Pendiente' and tiene_insc:
+                continue
+        rows_filtradas.append(r)
+    rows = rows_filtradas
+
     cur.execute("SELECT COUNT(*) AS c FROM habilitados")
     total = cur.fetchone()["c"]
     cur.execute("SELECT COUNT(*) AS c FROM inscripciones")
     completos = cur.fetchone()["c"]
     cur.close()
-    return render_template("reporte.html", rows=rows, total=total, completos=completos)
+    return render_template("reporte.html", rows=rows, total=total, completos=completos,
+                           filtro_edad=filtro_edad, filtro_buscar=filtro_buscar, filtro_estado=filtro_estado,
+                           edades_disponibles=edades_disponibles, conteo_por_edad=conteo_por_edad,
+                           total_filtrado=len(rows))
 
 
 @app.route("/reporte.xlsx")
